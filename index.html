@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>규산염 광물 결합구조 시뮬레이션</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nanum Gothic', sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px 20px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      margin-bottom: 8px;
+      color: #a8d8ea;
+      letter-spacing: 2px;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 30px;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .mineral-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    .mineral-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-mineral {
+      padding: 12px 22px;
+      width: 130px;
+      border: 2px solid #a8d8ea;
+      border-radius: 10px;
+      background: #16213e;
+      color: #a8d8ea;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 1px;
+    }
+
+    .btn-mineral:hover { background: #a8d8ea; color: #16213e; }
+
+    .btn-photo {
+      padding: 12px 16px;
+      width: 90px;
+      border: 2px solid #f9ca24;
+      border-radius: 10px;
+      background: #16213e;
+      color: #f9ca24;
+      font-size: 0.85rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-photo:hover { background: #f9ca24; color: #16213e; }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.show { display: flex; }
+
+    .modal-box {
+      background: #16213e;
+      border-radius: 16px;
+      border: 2px solid #a8d8ea;
+      padding: 30px;
+      max-width: 860px;
+      width: 100%;
+      position: relative;
+      animation: fadeIn 0.25s ease;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-box.photo-mode {
+      border-color: #f9ca24;
+      max-width: 460px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity:0; transform:scale(0.93); }
+      to   { opacity:1; transform:scale(1); }
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px; right: 16px;
+      background: none; border: none;
+      color: #aaa; font-size: 1.5rem; cursor: pointer;
+    }
+    .modal-close:hover { color: #fff; }
+
+    .struct-content {
+      display: flex;
+      gap: 28px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .struct-canvas-wrap canvas {
+      border-radius: 12px;
+      background: #0f3460;
+      display: block;
+    }
+
+    .struct-info { flex:1; min-width:220px; }
+
+    .struct-info h2 {
+      font-size: 1.3rem;
+      color: #a8d8ea;
+      margin-bottom: 4px;
+    }
+
+    .struct-type {
+      font-size: 0.9rem;
+      color: #f9ca24;
+      margin-bottom: 14px;
+      font-weight: bold;
+    }
+
+    .desc-card {
+      background: #0f2040;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      border-left: 4px solid #a8d8ea;
+    }
+
+    .desc-card .card-title {
+      font-size: 0.78rem;
+      color: #a8d8ea;
+      font-weight: bold;
+      margin-bottom: 5px;
+      letter-spacing: 1px;
+    }
+
+    .desc-card p {
+      font-size: 0.88rem;
+      line-height: 1.75;
+      color: #ddd;
+    }
+
+    .desc-card.highlight { border-left-color: #f9ca24; }
+    .desc-card.highlight .card-title { color: #f9ca24; }
+
+    .point-box {
+      background: #1a3a20;
+      border: 1px solid #4caf50;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      color: #a5d6a7;
+      line-height: 1.7;
+    }
+
+    .point-box .point-title {
+      color: #66bb6a;
+      font-weight: bold;
+      margin-bottom: 4px;
+      font-size: 0.82rem;
+    }
+
+    /* 사진 모달 */
+    .photo-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+
+    .photo-content canvas {
+      border-radius: 12px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<h1>⛏ 규산염 광물 결합구조 시뮬레이션</h1>
+<p class="subtitle">
+  광물 이름 버튼 → 결합구조 그림 + 쉬운 설명<br>
+  🔍 버튼 → 광물이 실제로 어떻게 생겼는지 확인
+</p>
+
+<div class="mineral-list">
+  <div class="mineral-row">
+    <button class="btn-mineral" onclick="openStruct('olivine')">감람석</button>
+    <button class="btn-photo"   onclick="openPhoto('olivine')">🔍 사진</button>
+  </div>
+  <div class="mineral-row">
+    <button class="btn-mineral" onclick="openStruct('pyroxene')">휘석</button>
+    <button class="btn-photo"   onclick="openPhoto('pyroxene')">🔍 사진</button>
+  </div>
+  <div class="mineral-row">
+    <button class="btn-mineral" onclick="openStruct('amphibole')">각섬석</button>
+    <button class="btn-photo"   onclick="openPhoto('amphibole')">🔍 사진</button>
+  </div>
+  <div class="mineral-row">
+    <button class="btn-mineral" onclick="openStruct('biotite')">흑운모</button>
+    <button class="btn-photo"   onclick="openPhoto('biotite')">🔍 사진</button>
+  </div>
+  <div class="mineral-row">
+    <button class="btn-mineral" onclick="openStruct('quartz')">석영</button>
+    <button class="btn-photo"   onclick="openPhoto('quartz')">🔍 사진</button>
+  </div>
+  <div class="mineral-row">
+    <button class="btn-mineral" onclick="openStruct('feldspar')">장석</button>
+    <button class="btn-photo"   onclick="openPhoto('feldspar')">🔍 사진</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" onclick="closeOnOverlay(event)">
+  <div class="modal-box" id="modalBox">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   광물 데이터
+═══════════════════════════════════════ */
+const minerals = {
+  olivine: {
+    name: '감람석',
+    structType: '독립형 구조',
+    what: 'SiO₄ 사면체들이 서로 연결되지 않고 각각 따로 떨어져 있어요.',
+    analogy: '마치 여러 개의 탁구공이 아무 연결 없이 각자 놓여 있는 것처럼, 사면체가 완전히 독립적으로 존재해요.',
+    bond: '사면체 사이는 마그네슘(Mg)이나 철(Fe) 이온이 붙잡아 주는 역할을 해요.',
+    feature: '연결이 없으니 구조가 가장 단순하고, 마그마가 식을 때 가장 먼저 굳어 나와요. 황록색 빛깔이 특징이에요.',
+    point: '📌 기억 포인트: 사면체가 "혼자 따로따로" → 독립형!',
+    draw: drawOlivine
+  },
+  pyroxene: {
+    name: '휘석',
+    structType: '단사슬형 구조 (사슬 1줄)',
+    what: 'SiO₄ 사면체들이 산소 하나씩 공유하면서 한 줄로 길게 이어진 구조예요.',
+    analogy: '마치 열차 객차들이 한 줄로 연결된 것처럼, 사면체가 일렬로 연결돼요.',
+    bond: '사슬과 사슬 사이는 칼슘(Ca), 마그네슘(Mg), 철(Fe) 이온이 묶어줘요.',
+    feature: '어두운 흑색~암록색이고, 단면을 보면 거의 직각(약 90°)으로 쪼개지는 특징이 있어요.',
+    point: '📌 기억 포인트: 사면체가 "한 줄 기차처럼" → 단사슬형!',
+    draw: drawPyroxene
+  },
+  amphibole: {
+    name: '각섬석',
+    structType: '복사슬형 구조 (사슬 2줄)',
+    what: '단사슬 두 개가 나란히 붙어 이중 사슬을 이루는 구조예요.',
+    analogy: '기차가 한 줄이면 휘석, 두 줄이 나란히 달리면 각섬석! 두 줄 기차라고 생각하면 돼요.',
+    bond: '사슬 사이사이는 칼슘(Ca), 마그네슘(Mg), 철(Fe) 이온이 채워줘요.',
+    feature: '흑색~암록색이고, 쪼개짐 각도가 약 120°예요. 휘석의 90°와 헷갈리지 않도록 주의하세요!',
+    point: '📌 기억 포인트: 사면체가 "두 줄 기차처럼" → 복사슬형! 쪼개짐 120°!',
+    draw: drawAmphibole
+  },
+  biotite: {
+    name: '흑운모',
+    structType: '판상형 구조 (납작한 층)',
+    what: 'SiO₄ 사면체들이 평면으로 사방으로 연결되어 넓은 판(층)을 이루는 구조예요.',
+    analogy: '마치 큰 바둑판처럼 사면체가 평면 위에 빈틈없이 연결돼요. 그 판이 여러 겹 쌓인 모습이에요.',
+    bond: '층과 층 사이는 칼륨(K) 이온이 약하게 붙잡아요. 이 결합이 약하기 때문에 얇게 잘 벗겨져요.',
+    feature: '검은색에 반짝이는 금속 광택이 있어요. 손으로 쉽게 얇은 판으로 벗길 수 있어요.',
+    point: '📌 기억 포인트: 넓은 판처럼 연결 → 판상형! K 약한 결합 → 얇게 벗겨짐!',
+    draw: drawBiotite
+  },
+  quartz: {
+    name: '석영',
+    structType: '망상형 구조 (3차원 그물망)',
+    what: 'SiO₄ 사면체의 산소 4개가 모두 이웃 사면체와 공유되며 3차원 입체 그물 구조를 이뤄요.',
+    analogy: '마치 그물이 앞뒤좌우 모든 방향으로 촘촘하게 연결된 것처럼, 사면체가 3차원으로 꽉 연결돼요.',
+    bond: '다른 이온이 필요 없이 규소(Si)와 산소(O)만으로 완전히 채워진 가장 안정된 구조예요.',
+    feature: '무색 투명하고 매우 단단해요. 모든 방향이 연결되어 있어서 쪼개짐이 없어요.',
+    point: '📌 기억 포인트: 모든 방향으로 꽉 연결 → 망상형! 가장 단단!',
+    draw: drawQuartz
+  },
+  feldspar: {
+    name: '장석',
+    structType: '망상형 구조 (알루미늄이 일부 대체)',
+    what: '석영처럼 3차원 망상 구조이지만, 규소(Si) 자리 일부를 알루미늄(Al)이 대신 채운 구조예요.',
+    analogy: '석영 그물망에서 일부 Si를 Al로 바꾼 것! Al은 Si보다 전하가 하나 부족해서, 부족한 전하를 다른 이온이 보충해줘요.',
+    bond: 'Al이 Si를 대체하면 빈 전하가 생기고, 그걸 칼륨(K), 나트륨(Na), 칼슘(Ca) 이온이 메꿔줘요.',
+    feature: '흰색·분홍색 등 다양한 색을 가지며, 지각에서 가장 많이 발견되는 광물이에요. 두 방향으로 쪼개져요.',
+    point: '📌 기억 포인트: 석영과 같은 망상형이지만 Al이 끼어들어 → 장석!',
+    draw: drawFeldspar
+  }
+};
+
+/* ═══════════════════════════════════════
+   결합구조 다이어그램
+═══════════════════════════════════════ */
+function drawTetra(ctx, cx, cy, r, isAl) {
+  const angles = [270, 30, 150, 210];
+  const oR = r * 0.28;
+  angles.forEach((a, i) => {
+    const rad = a * Math.PI / 180;
+    const dist = (i === 0) ? r * 0.78 : r * 0.72;
+    const ox = cx + Math.cos(rad) * dist;
+    const oy = cy + Math.sin(rad) * dist;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(ox,oy);
+    ctx.strokeStyle='#aaa'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(ox,oy,oR,0,Math.PI*2);
+    ctx.fillStyle='#e05050'; ctx.fill();
+    ctx.strokeStyle='#a03030'; ctx.lineWidth=1; ctx.stroke();
+  });
+  ctx.beginPath(); ctx.arc(cx,cy,r*0.38,0,Math.PI*2);
+  ctx.fillStyle = isAl ? '#66aaff' : '#e8c44a';
+  ctx.fill();
+  ctx.strokeStyle = isAl ? '#3366cc' : '#b8942a';
+  ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle='#fff';
+  ctx.font=`bold ${Math.max(9,r*0.3)}px sans-serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(isAl?'Al':'Si', cx, cy);
+}
+
+function drawLegend(ctx, w, h) {
+  const lx=10, ly=h-18;
+  ctx.beginPath(); ctx.arc(lx+8,ly,7,0,Math.PI*2);
+  ctx.fillStyle='#e8c44a'; ctx.fill();
+  ctx.fillStyle='#ccc'; ctx.font='10px sans-serif';
+  ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.fillText('Si (규소)', lx+18, ly);
+  ctx.beginPath(); ctx.arc(lx+95,ly,7,0,Math.PI*2);
+  ctx.fillStyle='#e05050'; ctx.fill();
+  ctx.fillStyle='#ccc';
+  ctx.fillText('O (산소)', lx+105, ly);
+}
+
+function drawOlivine(canvas) {
+  const ctx = canvas.getContext('2d');
+  canvas.width=380; canvas.height=260;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#a8d8ea'; ctx.font='bold 13px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('[ 독립형 ] 사면체가 서로 연결되지 않아요', canvas.width/2, 22);
+  const pos=[{x:75,y:140},{x:192,y:140},{x:310,y:140}];
+  pos.forEach(p => drawTetra(ctx,p.x,p.y,52,false));
+  ctx.strokeStyle='#ff8888'; ctx.setLineDash([6,4]); ctx.lineWidth=1.5;
+  [130,248].forEach(x=>{
+    ctx.beginPath(); ctx.moveTo(x-12,128); ctx.lineTo(x+12,148); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x+12,128); ctx.lineTo(x-12,148); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  ctx.fillStyle='#ff8888'; ctx.font='11px sans-serif'; ctx.textAlign='center';
+  ctx.textBaseline='alphabetic';
+  ctx.fillText('✕ 연결 없음', 131, 178);
+  ctx.fillText('✕ 연결 없음', 249, 178);
+  drawLegend(ctx,canvas.width,canvas.height);
+}
+
+function drawPyroxene(canvas) {
+  const ctx = canvas.getContext('2d');
+  canvas.width=430; canvas.height=230;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#a8d8ea'; ctx.font='bold 13px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('[ 단사슬형 ] 사면체가 한 줄로 이어져요', canvas.width/2, 20);
+  const n=5,r=36,startX=58,y=120,step=68;
+  for(let i=0;i<n;i++){
+    const cx=startX+i*step;
+    if(i>0){
+      const prevCx=startX+(i-1)*step;
+      ctx.beginPath(); ctx.moveTo(prevCx+r*0.62,y); ctx.lineTo(cx-r*0.62,y);
+      ctx.strokeStyle='#ff8844'; ctx.lineWidth=3; ctx.stroke();
+      ctx.beginPath(); ctx.arc((prevCx+cx)/2,y,9,0,Math.PI*2);
+      ctx.fillStyle='#e05050'; ctx.fill();
+      ctx.strokeStyle='#ffaaaa'; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle='#fff'; ctx.font='bold 8px sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('O',(prevCx+cx)/2,y);
+    }
+    drawTetra(ctx,cx,y,r,false);
+  }
+  ctx.fillStyle='#ffaa55'; ctx.font='11px sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.fillText('↑ 산소를 공유하며 연결 (한 줄 사슬)', canvas.width/2, 200);
+  drawLegend(ctx,canvas.width,canvas.height);
+}
+
+function drawAmphibole(canvas) {
+  const ctx = canvas.getContext('2d');
+  canvas.width=430; canvas.height=310;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#a8d8ea'; ctx.font='bold 13px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('[ 복사슬형 ] 사면체가 두 줄로 이어져요', canvas.width/2, 20);
+  const n=5,r=30,step=66;
+  const rows=[{y:95,off:0},{y:195,off:33}];
+  rows.forEach((row)=>{
+    for(let i=0;i<n;i++){
+      const cx=58+i*step+row.off;
+      if(i>0){
+        const prevCx=58+(i-1)*step+row.off;
+        ctx.beginPath(); ctx.moveTo(prevCx+r*0.6,row.y); ctx.lineTo(cx-r*0.6,row.y);
+        ctx.strokeStyle='#ff8844'; ctx.lineWidth=2.5; ctx.stroke();
+        ctx.beginPath(); ctx.arc((prevCx+cx)/2,row.y,7,0,Math.PI*2);
+        ctx.fillStyle='#e05050'; ctx.fill();
+      }
+      drawTetra(ctx,cx,row.y,r,false);
+    }
+  });
+  for(let i=0;i<n-1;i++){
+    const x1=58+i*step+rows[0].off+r*0.55;
+    const x2=58+i*step+rows[1].off+r*0.55;
+    ctx.beginPath(); ctx.moveTo(x1,rows[0].y+r*0.65); ctx.lineTo(x2,rows[1].y-r*0.65);
+    ctx.strokeStyle='#ffdd55'; ctx.lineWidth=2;
+    ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.fillStyle='#ffdd55'; ctx.font='11px sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.fillText('← 두 사슬이 나란히 이어진 이중 사슬 →', canvas.width/2, 272);
+  ctx.fillStyle='#aaa'; ctx.font='10px sans-serif';
+  ctx.fillText('(점선: 두 사슬 사이의 연결)', canvas.width/2, 288);
+  drawLegend(ctx,canvas.width,canvas.height);
+}
+
+function drawBiotite(canvas) {
+  const ctx = canvas.getContext('2d');
+  canvas.width=420; canvas.height=280;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#a8d8ea'; ctx.font='bold 13px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('[ 판상형 ] 사면체가 넓은 판처럼 연결돼요', canvas.width/2, 20);
+  const r=24,stepX=50,stepY=46,rows=3,cols=7;
+  for(let row=0;row<rows;row++){
+    const offX=(row%2===0)?0:stepX/2;
+    const y=58+row*stepY;
+    for(let col=0;col<cols;col++){
+      const x=38+col*stepX+offX;
+      if(x>canvas.width-10) continue;
+      if(col>0){
+        const prevX=38+(col-1)*stepX+offX;
+        ctx.beginPath(); ctx.moveTo(prevX+r*0.55,y); ctx.lineTo(x-r*0.55,y);
+        ctx.strokeStyle='#ff8844'; ctx.lineWidth=2; ctx.stroke();
+      }
+      if(row>0){
+        const prevY=58+(row-1)*stepY;
+        const prevOff=((row-1)%2===0)?0:stepX/2;
+        const nearX=38+col*stepX+prevOff;
+        if(nearX>10&&nearX<canvas.width-10){
+          ctx.beginPath(); ctx.moveTo(x,y-r*0.55); ctx.lineTo(nearX,prevY+r*0.55);
+          ctx.strokeStyle='#ff8844'; ctx.lineWidth=2; ctx.stroke();
+        }
+      }
+      drawTetra(ctx,x,y,r,false);
+    }
+  }
+  ctx.fillStyle='rgba(100,180,255,0.15)';
+  ctx.fillRect(0,210,canvas.width,28);
+  ctx.strokeStyle='rgba(100,180,255,0.5)'; ctx.lineWidth=1;
+  ctx.strokeRect(0,210,canvas.width,28);
+  ctx.fillStyle='#88ddff'; ctx.font='bold 11px sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('K(칼륨) 이온층 — 층과 층을 약하게 붙잡음 → 얇게 벗겨짐!', canvas.width/2, 224);
+  drawLegend(ctx,canvas.width,canvas.height);
+}
+
+function drawQuartz(canvas) {
+  const ctx = canvas.getContext('2d');
+  canvas.width=420; canvas.height=290;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#a8d8ea'; ctx.font='bold 13px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('[ 망상형 ] 사면체가 모든 방향으로 연결돼요', canvas.width/2, 20);
+  const r=24,stepX=50,stepY=46,rows=4,cols=7;
+  for(let row=0;row<rows;row++){
+    const offX=(row%2===0)?0:stepX/2;
+    const y=50+row*stepY;
+    for(let col=0;col<cols;col++){
+      const x=38+col*stepX+offX;
+      if(x>canvas.width-10) continue;
+      if(col>0){
+        const prevX=38+(col-1)*stepX+offX;
+        ctx.beginPath(); ctx.moveTo(prevX+r*0.5,y); ctx.lineTo(x-r*0.5,y);
+        ctx.strokeStyle='#ff8844'; ctx.lineWidth=2; ctx.stroke();
+      }
+      if(row>0){
+        const prevY=50+(row-1)*stepY;
+        const prevOff=((row-1)%2===0)?0:stepX/2;
+        const nearX=38+col*stepX+prevOff;
+        if(nearX>10&&nearX<canvas.width-10){
+          ctx.beginPath(); ctx.moveTo(x,y-r*0.5); ctx.lineTo(nearX,prevY+r*0.5);
+          ctx.strokeStyle='#ff8844'; ctx.lineWidth=2; ctx.stroke();
+        }
+      }
+      ctx.beginPath(); ctx.moveTo(x,y-r-3); ctx.lineTo(x,y-r-13);
+      ctx.strokeStyle='#8888ff'; ctx.lineWidth=1.5;
+      ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
+      drawTetra(ctx,x,y,r,false);
+    }
+  }
+  ctx.fillStyle='#aaaaff'; ctx.font='11px sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.fillText('↑ 파란 점선: 위아래(3차원) 방향으로도 연결돼요!', canvas.width/2, 278);
+  drawLegend(ctx,canvas.width,canvas.height);
+}
+
+function drawFeldspar(canvas) {
+  const ctx = canvas.getContext('2d');
+  canvas.width=420; canvas.height=300;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#a8d8ea'; ctx.font='bold 13px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('[ 망상형, Al 치환 ] 석영과 같지만 Al이 섞여요', canvas.width/2, 20);
+  const r=24,stepX=50,stepY=46,rows=4,cols=7;
+  const alSet=new Set(['0-2','1-4','2-1','3-3','1-0','2-5']);
+  for(let row=0;row<rows;row++){
+    const offX=(row%2===0)?0:stepX/2;
+    const y=50+row*stepY;
+    for(let col=0;col<cols;col++){
+      const x=38+col*stepX+offX;
+      if(x>canvas.width-10) continue;
+      if(col>0){
+        const prevX=38+(col-1)*stepX+offX;
+        ctx.beginPath(); ctx.moveTo(prevX+r*0.5,y); ctx.lineTo(x-r*0.5,y);
+        ctx.strokeStyle='#ff8844'; ctx.lineWidth=2; ctx.stroke();
+      }
+      if(row>0){
+        const prevY=50+(row-1)*stepY;
+        const prevOff=((row-1)%2===0)?0:stepX/2;
+        const nearX=38+col*stepX+prevOff;
+        if(nearX>10&&nearX<canvas.width-10){
+          ctx.beginPath(); ctx.moveTo(x,y-r*0.5); ctx.lineTo(nearX,prevY+r*0.5);
+          ctx.strokeStyle='#ff8844'; ctx.lineWidth=2; ctx.stroke();
+        }
+      }
+      ctx.beginPath(); ctx.moveTo(x,y-r-3); ctx.lineTo(x,y-r-13);
+      ctx.strokeStyle='#8888ff'; ctx.lineWidth=1.5;
+      ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
+      drawTetra(ctx,x,y,r,alSet.has(`${row}-${col}`));
+    }
+  }
+  // 범례
+  const lx=10, ly=canvas.height-18;
+  ctx.beginPath(); ctx.arc(lx+8,ly,7,0,Math.PI*2);
+  ctx.fillStyle='#e8c44a'; ctx.fill();
+  ctx.fillStyle='#ccc'; ctx.font='10px sans-serif';
+  ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.fillText('Si(규소)', lx+18, ly);
+  ctx.beginPath(); ctx.arc(lx+80,ly,7,0,Math.PI*2);
+  ctx.fillStyle='#e05050'; ctx.fill();
+  ctx.fillStyle='#ccc'; ctx.fillText('O(산소)', lx+90, ly);
+  ctx.beginPath(); ctx.arc(lx+155,ly,7,0,Math.PI*2);
+  ctx.fillStyle='#66aaff'; ctx.fill();
+  ctx.fillStyle='#aaddff';
+  ctx.fillText('Al (Si 대신 들어온 알루미늄)', lx+165, ly);
+}
+
+/* ═══════════════════════════════════════
+   광물 사진 — 실제 특징을 살린 일러스트
+═══════════════════════════════════════ */
+function drawMineralPhoto(canvas, key) {
+  const ctx = canvas.getContext('2d');
+  canvas.width=420; canvas.height=400;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  if(key==='olivine')   photoOlivine(ctx,canvas);
+  else if(key==='pyroxene')  photoPyroxene(ctx,canvas);
+  else if(key==='amphibole') photoAmphibole(ctx,canvas);
+  else if(key==='biotite')   photoBiotite(ctx,canvas);
+  else if(key==='quartz')    photoQuartz(ctx,canvas);
+  else if(key==='feldspar')  photoFeldspar(ctx,canvas);
+}
+
+/* 공통 라벨 */
+function photoLabel(ctx, canvas, name, sub) {
+  ctx.fillStyle='rgba(0,0,0,0.65)';
+  ctx.fillRect(0, canvas.height-52, canvas.width, 52);
+  ctx.fillStyle='#fff';
+  ctx.font='bold 17px sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(name, canvas.width/2, canvas.height-36);
+  ctx.fillStyle='#aaa';
+  ctx.font='12px sans-serif';
+  ctx.fillText(sub, canvas.width/2, canvas.height-16);
+}
+
+/* 감람석 — 암석 속 황록색 알갱이 */
+function photoOlivine(ctx, canvas) {
+  // 어두운 암석 배경
+  ctx.fillStyle='#222';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  // 암석 질감
+  for(let i=0;i<200;i++){
+    const x=Math.random()*canvas.width;
+    const y=Math.random()*(canvas.height-52);
+    const r=Math.random()*3+1;
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(80,80,80,${Math.random()*0.4})`;
+    ctx.fill();
+  }
+  // 황록색 감람석 알갱이들
+  const grains = [
+    {x:100,y:110,rx:62,ry:48,rot:18},
+    {x:260,y:90,rx:50,ry:40,rot:-22},
+    {x:180,y:230,rx:68,ry:50,rot:40},
+    {x:70,y:270,rx:42,ry:34,rot:-8},
+    {x:330,y:220,rx:46,ry:36,rot:55},
+    {x:340,y:110,rx:34,ry:28,rot:10},
+    {x:140,y:330,rx:38,ry:30,rot:-30},
+    {x:280,y:320,rx:44,ry:35,rot:25},
+  ];
+  grains.forEach(g => {
+    ctx.save();
+    ctx.translate(g.x, g.y);
+    ctx.rotate(g.rot*Math.PI/180);
+    const grd = ctx.createRadialGradient(-g.rx*0.2,-g.ry*0.2,4, 0,0,Math.max(g.rx,g.ry));
+    grd.addColorStop(0,'#d4f084');
+    grd.addColorStop(0.4,'#8fbc3a');
+    grd.addColorStop(0.75,'#5a8c20');
+    grd.addColorStop(1,'#2e5010');
+    ctx.beginPath();
+    ctx.ellipse(0,0,g.rx,g.ry,0,0,Math.PI*2);
+    ctx.fillStyle=grd; ctx.fill();
+    // 광택
+    ctx.beginPath();
+    ctx.ellipse(-g.rx*0.25,-g.ry*0.3,g.rx*0.3,g.ry*0.18,Math.PI*0.1,0,Math.PI*2);
+    ctx.fillStyle='rgba(255,255,255,0.25)'; ctx.fill();
+    ctx.strokeStyle='#1e3a08'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.restore();
+  });
+  photoLabel(ctx,canvas,'감람석','황록색 알갱이 형태 | 암석 속에 박혀 있어요');
+}
+
+/* 휘석 — 짧은 기둥 결정, 흑색~암록색, 90° 쪼개짐 */
+function photoPyroxene(ctx, canvas) {
+  ctx.fillStyle='#1a1a1a';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  // 배경 암석 질감
+  for(let i=0;i<150;i++){
+    ctx.beginPath();
+    ctx.arc(Math.random()*canvas.width, Math.random()*(canvas.height-52), Math.random()*4+1, 0, Math.PI*2);
+    ctx.fillStyle=`rgba(60,60,60,${Math.random()*0.35})`; ctx.fill();
+  }
+  const crystals = [
+    {x:105,y:165,w:58,h:150,rot:-6},
+    {x:195,y:155,w:52,h:160,rot:7},
+    {x:278,y:170,w:46,h:140,rot:-13},
+    {x:55,y:195,w:38,h:110,rot:4},
+    {x:348,y:185,w:36,h:105,rot:16},
+  ];
+  crystals.forEach(cr => {
+    ctx.save();
+    ctx.translate(cr.x, cr.y);
+    ctx.rotate(cr.rot*Math.PI/180);
+    // 측면 그라데이션
+    const grd=ctx.createLinearGradient(-cr.w/2,0,cr.w/2,0);
+    grd.addColorStop(0,'#111');
+    grd.addColorStop(0.25,'#3a4a38');
+    grd.addColorStop(0.55,'#2a3a28');
+    grd.addColorStop(0.8,'#1a2a18');
+    grd.addColorStop(1,'#080808');
+    ctx.beginPath(); ctx.rect(-cr.w/2,-cr.h/2,cr.w,cr.h);
+    ctx.fillStyle=grd; ctx.fill();
+    // 90° 쪼개짐 선 (수평 여러 줄)
+    for(let j=1;j<5;j++){
+      ctx.beginPath();
+      ctx.moveTo(-cr.w/2, -cr.h/2+(cr.h/5)*j);
+      ctx.lineTo( cr.w/2, -cr.h/2+(cr.h/5)*j);
+      ctx.strokeStyle='rgba(255,255,255,0.12)';
+      ctx.lineWidth=0.8; ctx.stroke();
+    }
+    // 수직 쪼개짐 (90° 강조)
+    ctx.beginPath();
+    ctx.moveTo(0,-cr.h/2); ctx.lineTo(0,cr.h/2);
+    ctx.strokeStyle='rgba(255,255,255,0.07)';
+    ctx.lineWidth=0.6; ctx.stroke();
+    // 테두리
+    ctx.strokeStyle='#555'; ctx.lineWidth=1.2;
+    ctx.strokeRect(-cr.w/2,-cr.h/2,cr.w,cr.h);
+    // 윗면
+    ctx.beginPath();
+    ctx.rect(-cr.w/2,-cr.h/2,cr.w,cr.h*0.06);
+    ctx.fillStyle='rgba(100,130,100,0.5)'; ctx.fill();
+    ctx.restore();
+  });
+  // 90° 쪼개짐 각도 표시
+  ctx.save();
+  ctx.translate(195, 300);
+  ctx.strokeStyle='#ffdd55'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(35,0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,-35); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0,0,18,Math.PI*1.5,0);
+  ctx.strokeStyle='#ffdd55'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle='#ffdd55'; ctx.font='bold 11px sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('90°', 22, -16);
+  ctx.restore();
+  photoLabel(ctx,canvas,'휘석','흑색~암록색 짧은 기둥 모양 | 쪼개짐 약 90°');
+}
+
+/* 각섬석 — 더 길고 얇은 기둥, 120° 쪼개짐 */
+function photoAmphibole(ctx, canvas) {
+  ctx.fillStyle='#111';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  for(let i=0;i<150;i++){
+    ctx.beginPath();
+    ctx.arc(Math.random()*canvas.width, Math.random()*(canvas.height-52), Math.random()*3+1, 0, Math.PI*2);
+    ctx.fillStyle=`rgba(50,50,50,${Math.random()*0.3})`; ctx.fill();
+  }
+  const crystals = [
+    {x:90,y:175,w:36,h:210,rot:-9},
+    {x:165,y:165,w:32,h:220,rot:6},
+    {x:238,y:180,w:34,h:200,rot:-16},
+    {x:308,y:185,w:30,h:185,rot:11},
+    {x:50,y:200,w:26,h:155,rot:22},
+    {x:375,y:190,w:24,h:150,rot:-4},
+  ];
+  crystals.forEach(cr => {
+    ctx.save();
+    ctx.translate(cr.x,cr.y);
+    ctx.rotate(cr.rot*Math.PI/180);
+    const grd=ctx.createLinearGradient(-cr.w/2,0,cr.w/2,0);
+    grd.addColorStop(0,'#0a0a0a');
+    grd.addColorStop(0.3,'#2a2a2a');
+    grd.addColorStop(0.6,'#1a1a1a');
+    grd.addColorStop(1,'#050505');
+    ctx.beginPath(); ctx.rect(-cr.w/2,-cr.h/2,cr.w,cr.h);
+    ctx.fillStyle=grd; ctx.fill();
+    for(let j=1;j<6;j++){
+      ctx.beginPath();
+      ctx.moveTo(-cr.w/2,-cr.h/2+(cr.h/6)*j);
+      ctx.lineTo(cr.w/2,-cr.h/2+(cr.h/6)*j);
+      ctx.strokeStyle='rgba(255,255,255,0.08)';
+      ctx.lineWidth=0.7; ctx.stroke();
+    }
+    ctx.strokeStyle='#3a3a3a'; ctx.lineWidth=1; ctx.strokeRect(-cr.w/2,-cr.h/2,cr.w,cr.h);
+    ctx.beginPath();
+    ctx.rect(-cr.w/2,-cr.h/2,cr.w,cr.h*0.05);
+    ctx.fillStyle='rgba(80,80,80,0.5)'; ctx.fill();
+    ctx.restore();
+  });
+  // 120° 쪼개짐 표시
+  ctx.save();
+  ctx.translate(210, 308);
+  ctx.strokeStyle='#88ffcc'; ctx.lineWidth=2;
+  const a1=Math.PI/2, a2=Math.PI/2+(120*Math.PI/180);
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(a1)*36,Math.sin(a1)*36*(-1)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(a2)*36,Math.sin(a2)*36*(-1)); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0,0,20,-a1*0.5,Math.PI*0.1);
+  ctx.strokeStyle='#88ffcc'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle='#88ffcc'; ctx.font='bold 11px sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('120°', -28, -15);
+  ctx.restore();
+  photoLabel(ctx,canvas,'각섬석','흑색~암록색 긴 기둥 모양 | 쪼개짐 약 120°');
+}
+
+/* 흑운모 — 얇은 판이 여러 겹 쌓인 모습 */
+function photoBiotite(ctx, canvas) {
+  ctx.fillStyle='#0a0a0a';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  const totalH = canvas.height - 52;
+  const layerH = 14;
+  const count = Math.floor(totalH / layerH);
+  const colors = ['#111','#1e1e1e','#2a2a2a','#181818','#222'];
+
+  for(let i=0;i<count;i++){
+    const y = i * layerH;
+    const indent = Math.random()*18;
+    const w = canvas.width - indent*2 - Math.random()*10;
+
+    // 층 본체
+    const grd=ctx.createLinearGradient(0,y,0,y+layerH);
+    grd.addColorStop(0,'#2e2e2e');
+    grd.addColorStop(0.3,colors[i%colors.length]);
+    grd.addColorStop(0.7,'#111');
+    grd.addColorStop(1,'#050505');
+    ctx.beginPath();
+    ctx.rect(indent, y, w, layerH-1);
+    ctx.fillStyle=grd; ctx.fill();
+
+    // 반짝이는 광택
+    ctx.beginPath();
+    ctx.rect(indent, y, w, 2);
+    ctx.fillStyle=`rgba(255,255,255,${0.08+Math.random()*0.12})`; ctx.fill();
+
+    // 금속 광택 줄
+    if(i%3===0){
+      ctx.beginPath();
+      const sx = indent + Math.random()*w*0.5;
+      ctx.rect(sx, y+2, Math.random()*80+30, 1);
+      ctx.fillStyle=`rgba(180,180,160,0.2)`; ctx.fill();
+    }
+
+    // 층 경계
+    ctx.beginPath();
+    ctx.moveTo(indent, y+layerH-1);
+    ctx.lineTo(indent+w, y+layerH-1);
+    ctx.strokeStyle='rgba(255,255,255,0.06)';
+    ctx.lineWidth=0.5; ctx.stroke();
+  }
+
+  // 벗겨지는 모습 표현
+  ctx.save();
+  ctx.translate(310, 80);
+  ctx.rotate(-0.15);
+  for(let p=0;p<5;p++){
+    const py=p*13, pw=90-p*8, ph=11;
+    const grd2=ctx.createLinearGradient(0,py,0,py+ph);
+    grd2.addColorStop(0,'#333');
+    grd2.addColorStop(0.5,'#1a1a1a');
+    grd2.addColorStop(1,'#0a0a0a');
+    ctx.beginPath(); ctx.rect(0,py,pw,ph);
+    ctx.fillStyle=grd2; ctx.fill();
+    ctx.beginPath(); ctx.rect(0,py,pw,2);
+    ctx.fillStyle='rgba(255,255,255,0.2)'; ctx.fill();
+    ctx.strokeStyle='#444'; ctx.lineWidth=0.8;
+    ctx.strokeRect(0,py,pw,ph);
+  }
+  ctx.fillStyle='#88ddff'; ctx.font='bold 11px sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('← 얇게 벗겨짐', 45, -12);
+  ctx.restore();
+
+  photoLabel(ctx,canvas,'흑운모','검은색 얇은 판 여러 겹 | 손으로 벗겨낼 수 있어요');
+}
+
+/* 석영 — 투명한 육각 기둥 결정 */
+function photoQuartz(ctx, canvas) {
+  // 배경 (밝은 느낌)
+  const bgGrd=ctx.createLinearGradient(0,0,canvas.width,canvas.height-52);
+  bgGrd.addColorStop(0,'#d0e8f8');
+  bgGrd.addColorStop(1,'#a0c4e0');
+  ctx.fillStyle=bgGrd;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  function hexPrism(cx,cy,r,h,rot,alpha){
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.rotate(rot);
+    ctx.globalAlpha=alpha;
+
+    // 측면 6개
+    for(let f=0;f<6;f++){
+      const a1=(f*60)*Math.PI/180;
+      const a2=((f+1)*60)*Math.PI/180;
+      const x1=Math.cos(a1)*r, y1=Math.sin(a1)*r+h/2;
+      const x2=Math.cos(a2)*r, y2=Math.sin(a2)*r+h/2;
+      const x3=Math.cos(a2)*r, y3=Math.sin(a2)*r-h/2;
+      const x4=Math.cos(a1)*r, y4=Math.sin(a1)*r-h/2;
+      const brightness = 0.45+0.55*Math.cos(a1+0.8);
+      const rr=Math.round(190*brightness+50);
+      const gg=Math.round(220*brightness+30);
+      const bb=Math.round(255*brightness);
+      ctx.beginPath();
+      ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+      ctx.lineTo(x3,y3); ctx.lineTo(x4,y4); ctx.closePath();
+      ctx.fillStyle=`rgba(${rr},${gg},${bb},0.55)`; ctx.fill();
+      ctx.strokeStyle='rgba(150,200,240,0.6)'; ctx.lineWidth=1; ctx.stroke();
+    }
+    // 윗면
+    ctx.beginPath();
+    for(let f=0;f<6;f++){
+      const a=(f*60)*Math.PI/180;
+      const x=Math.cos(a)*r, y=Math.sin(a)*r-h/2;
+      f===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    ctx.fillStyle='rgba(230,248,255,0.88)'; ctx.fill();
+    ctx.strokeStyle='rgba(160,210,240,0.7)'; ctx.lineWidth=1.2; ctx.stroke();
+
+    // 피라미드형 끝 (뾰족한 결정 끝)
+    ctx.beginPath();
+    for(let f=0;f<6;f++){
+      const a=(f*60)*Math.PI/180;
+      const x=Math.cos(a)*r, y=Math.sin(a)*r-h/2;
+      f===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.lineTo(0,-h/2-r*0.9);
+    ctx.closePath();
+    ctx.fillStyle='rgba(210,240,255,0.6)'; ctx.fill();
+    ctx.strokeStyle='rgba(150,200,240,0.5)'; ctx.lineWidth=1; ctx.stroke();
+
+    // 내부 반사선 (투명감)
+    ctx.beginPath();
+    ctx.moveTo(-r*0.15,-h/2+8); ctx.lineTo(-r*0.1,h/2-8);
+    ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=2; ctx.stroke();
+
+    ctx.restore();
+  }
+
+  hexPrism(110,210,44,200,-0.08,0.92);
+  hexPrism(220,195,36,170,0.12,0.85);
+  hexPrism(315,215,30,140,-0.18,0.80);
+  hexPrism(55,220,26,120,0.06,0.75);
+  hexPrism(375,205,22,100,0.2,0.7);
+
+  ctx.globalAlpha=1;
+  photoLabel(ctx,canvas,'석영','무색 투명한 육각 기둥 모양 | 매우 단단해요');
+}
+
+/* 장석 — 흰색~분홍색 판상 결정, 두 방향 쪼개짐 */
+function photoFeldspar(ctx, canvas) {
+  const bgGrd=ctx.createLinearGradient(0,0,canvas.width,canvas.height-52);
+  bgGrd.addColorStop(0,'#f8ede0');
+  bgGrd.addColorStop(1,'#e8d0b8');
+  ctx.fillStyle=bgGrd;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // 배경 암석 입자
+  for(let i=0;i<80;i++){
+    ctx.beginPath();
+    ctx.arc(Math.random()*canvas.width,Math.random()*(canvas.height-52),Math.random()*5+2,0,Math.PI*2);
+    ctx.fillStyle=`rgba(180,150,120,${Math.random()*0.2})`; ctx.fill();
+  }
+
+  const blocks = [
+    {x:105,y:165,w:105,h:135,rot:-9,  pink:false},
+    {x:235,y:150,w:95, h:125,rot:7,   pink:true},
+    {x:170,y:285,w:125,h:55, rot:3,   pink:false},
+    {x:55, y:235,w:75, h:85, rot:-6,  pink:true},
+    {x:330,y:240,w:70, h:75, rot:14,  pink:false},
+  ];
+
+  blocks.forEach(b => {
+    ctx.save();
+    ctx.translate(b.x,b.y);
+    ctx.rotate(b.rot*Math.PI/180);
+
+    const baseLight = b.pink ? '#ffe0d8' : '#f5f0ea';
+    const baseMid   = b.pink ? '#e8b8a8' : '#ddd0c0';
+    const baseDark  = b.pink ? '#c89080' : '#b8a890';
+
+    const grd=ctx.createLinearGradient(-b.w/2,-b.h/2,b.w/2,b.h/2);
+    grd.addColorStop(0,baseLight);
+    grd.addColorStop(0.35,baseMid);
+    grd.addColorStop(0.7,baseDark);
+    grd.addColorStop(1,baseLight);
+    ctx.beginPath(); ctx.rect(-b.w/2,-b.h/2,b.w,b.h);
+    ctx.fillStyle=grd; ctx.fill();
+
+    // 두 방향 쪼개짐 선
+    for(let j=1;j<4;j++){
+      ctx.beginPath();
+      ctx.moveTo(-b.w/2,-b.h/2+(b.h/4)*j);
+      ctx.lineTo(b.w/2,-b.h/2+(b.h/4)*j);
+      ctx.strokeStyle='rgba(255,255,255,0.45)'; ctx.lineWidth=0.8; ctx.stroke();
+    }
+    for(let j=1;j<3;j++){
+      ctx.beginPath();
+      ctx.moveTo(-b.w/2+(b.w/3)*j,-b.h/2);
+      ctx.lineTo(-b.w/2+(b.w/3)*j,b.h/2);
+      ctx.strokeStyle='rgba(255,255,255,0.3)'; ctx.lineWidth=0.7; ctx.stroke();
+    }
+    // 광택
+    ctx.beginPath();
+    ctx.rect(-b.w/2,-b.h/2,b.w,b.h*0.08);
+    ctx.fillStyle='rgba(255,255,255,0.3)'; ctx.fill();
+
+    ctx.strokeStyle='rgba(160,130,100,0.7)'; ctx.lineWidth=1.5;
+    ctx.strokeRect(-b.w/2,-b.h/2,b.w,b.h);
+    ctx.restore();
+  });
+
+  // 두 방향 쪼개짐 표시
+  ctx.save();
+  ctx.translate(235, 310);
+  ctx.strokeStyle='#ff9966'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-40,0); ctx.lineTo(40,0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,-30); ctx.lineTo(0,30); ctx.stroke();
+  ctx.fillStyle='#ff9966'; ctx.font='bold 10px sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('두 방향 쪼개짐', 0, 42);
+  ctx.restore();
+
+  photoLabel(ctx,canvas,'장석','흰색~분홍색 판 모양 | 두 방향으로 쪼개져요');
+}
+
+/* ═══════════════════════════════════════
+   모달
+═══════════════════════════════════════ */
+function openStruct(key) {
+  const m = minerals[key];
+  document.getElementById('modalBox').className='modal-box';
+  document.getElementById('modalContent').innerHTML=`
+    <div class="struct-content">
+      <div class="struct-canvas-wrap">
+        <canvas id="structCanvas"></canvas>
+      </div>
+      <div class="struct-info">
+        <h2>${m.name}</h2>
+        <div class="struct-type">🔷 결합 구조 유형: ${m.structType}</div>
+        <div class="desc-card">
+          <div class="card-title">🧱 구조가 뭔가요?</div>
+          <p>${m.what}</p>
+        </div>
+        <div class="desc-card highlight">
+          <div class="card-title">💡 쉽게 비유하면?</div>
+          <p>${m.analogy}</p>
+        </div>
+        <div class="desc-card">
+          <div class="card-title">⚛️ 이온 결합은요?</div>
+          <p>${m.bond}</p>
+        </div>
+        <div class="desc-card">
+          <div class="card-title">🔍 실제 특징은?</div>
+          <p>${m.feature}</p>
+        </div>
+        <div class="point-box">
+          <div class="point-title">✅ 시험 포인트</div>
+          ${m.point}
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  m.draw(document.getElementById('structCanvas'));
+}
+
+function openPhoto(key) {
+  document.getElementById('modalBox').className='modal-box photo-mode';
+  document.getElementById('modalContent').innerHTML=
+    `<div class="photo-content"><canvas id="photoCanvas"></canvas></div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  drawMineralPhoto(document.getElementById('photoCanvas'), key);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+
+function closeOnOverlay(e) {
+  if(e.target===document.getElementById('modalOverlay')) closeModal();
+}
+</script>
+</body>
+</html>
